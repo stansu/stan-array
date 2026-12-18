@@ -50,7 +50,7 @@ Append / Link them.
 |---|---|---|---|
 | `0` | **Linear** | a line along `Direction` | `Count`, `Direction`, `Step`/`Gap`/`Length` |
 | `1` | **Grid** | XY grid, hex lattice, triangle tiling or brick bond | `Count X`, `Count Y`, `Grid Type`, `Cell Size`, `Flat Top`, `Stagger` |
-| `2` | **Radial** | a circle / arc | `Count`, `Radius`, `Arc`, `Start Angle` |
+| `2` | **Radial** | a circle / arc, optionally rising in Z | `Count`, `Radius`, `Angle Mode`, `Arc`/`Angle Step`, `Start Angle`, `Z Step` |
 | `3` | **Curve** | points along a Curve object | `Curve`, `Count`, `Step`/`Gap` |
 | `4` | **Mesh** | vertices / edge midpoints / face centres / random surface | `Surface`, `Mesh Mode`, `Density` |
 | `5` | **Collection** | the **origin + rotation** of every mesh object in `Point Collection` | `Point Collection` |
@@ -122,6 +122,19 @@ y = row·stepY
   XY diagonal as its footprint.
 - Radial, Hex and Triangle ignore `Spacing Mode`.
 
+### Radial (spiral/helix)
+
+`Angle Mode` selects how the angle of copy `i` is computed:
+
+| `Angle Mode` | Formula | Notes |
+|---|---|---|
+| `0` **Arc** | `Start Angle + i · Arc / n` | `n = Count` for a full 360° circle, otherwise `Count − 1`; the last copy lands on `Start + Arc` for a partial arc |
+| `1` **Step** | `Start Angle + i · Angle Step` | `Arc` is ignored; `Angle Step` may be negative to reverse |
+
+`Z Step` shifts each copy along +Z: **`z_i = i · Z Step`** (0 = flat, negative
+allowed). With `Angle Mode = Step` this makes a helix; the instance orientation
+still follows the radial direction in XY (it is not tilted along the helix).
+
 ## Orientation (`Align`)
 
 | Value | Result |
@@ -184,7 +197,8 @@ Applied **after** instancing, so it composes with each unit's own orientation:
 | `Gap` | Float | 0.1 | metres |
 | `Length` `Length Y` | Float | 5.0 | Fit totals |
 
-**② Radial** — `Radius` (1.0), `Arc` (360°, degrees), `Start Angle` (0°).
+**② Radial** — `Radius` (1.0), `Angle Mode` (0 Arc · 1 Step), `Arc` (360°),
+`Angle Step` (30°), `Start Angle` (0°), `Z Step` (0; metres per copy).
 
 **③ Curve & Mesh** — `Curve` (Object), `Surface` (Object), `Mesh Mode`
 (0 vertices · 1 edges · 2 faces · 3 surface), `Density` (10 pts/m²), `Point
@@ -201,7 +215,7 @@ export, or shading that needs unique geometry).
 
 ## Demo scenes
 
-`demo/stan_*.png` (eleven scenes) are rendered by `tools/gn/stan_array_demo.py`:
+`demo/stan_*.png` (twelve scenes) are rendered by `tools/gn/stan_array_demo.py`:
 
 | Scene | Shows |
 |---|---|
@@ -213,6 +227,7 @@ export, or shading that needs unique geometry).
 | [patterns](demo/stan_patterns.png) | Herringbone, Basket Weave and Chevron side by side |
 | [chevron](demo/stan_chevron.png) | Grid Type = Chevron top view: rectangular bricks sheared into planks, odd columns mirrored → 90° V |
 | [lamp](demo/stan_lamp.png) | Radial with a unit offset from its origin |
+| [helix](demo/stan_helix.png) | Radial `Angle Mode = Step` + `Z Step` — a helix |
 | [bracelet](demo/stan_bracelet.png) | Curve with a cyclic path |
 | [scatter](demo/stan_scatter.png) | Mesh → Surface, normals + random variation |
 | [locators](demo/stan_locators.png) | Collection mode: origin + rotation of locator objects |
@@ -455,13 +470,13 @@ python3 tools/gn/gn.py apply --group box --object "Host" \
     --set hollow=1 --set wall=0.08 --set fill=plug --set vertices=3 \
     --set use_instances=1 --set jitter=0.45 --set seed=7
 
-# render the eleven demo scenes + contact sheet
+# render the twelve demo scenes + contact sheet
 python3 tools/gn/gn.py stan-demo --samples 32 --res 760
 
 # render the five box demo scenes + contact sheet
 python3 tools/gn/gn.py box-demo --samples 24 --res 640
 
-# smoke tests (43 checks: every mode, lattice, brick bond, patterns, chevron shear, spacing, align, mirror, gradient, realize, fit guard, enum wiring)
+# smoke tests (46 checks: every mode, lattice, brick bond, patterns, chevron shear, radial step/Z, spacing, align, mirror, gradient, realize, fit guard, enum wiring)
 blender -b --factory-startup --python tools/gn/test_stan_array.py
 
 # smoke tests (27 checks: size, grid floor, hollow cut direction, plug/cube fill, shrink, corner, instancing + randomness, attributes, material, enum wiring)
@@ -503,10 +518,15 @@ MIT — see [LICENSE](LICENSE).
 
 - `0` 線性（Direction 方向）
 - `1` 網格（**Grid Type**：`0` XY、`1` Hex、`2` Triangle、`3` Brick、`4` Herringbone、`5` Chevron、`6` Basket Weave）
-- `2` 環狀（Radius、Arc、Start Angle）
+- `2` 環狀（Radius、**Angle Mode**、Arc／Angle Step、Start Angle、**Z Step**）
 - `3` 曲線（指定 Curve 物件）
 - `4` Mesh（頂點／邊中點／面中心／表面隨機；Surface 留空用自己）
 - `5` Collection（讀 `Point Collection` 裡每個物件的**原點＋旋轉**）
+
+**Radial**：`Angle Mode = Arc` 用「起始角 + 總掃掠角」；`Angle Mode = Step` 用
+「起始角 + 每份 Angle Step」（可負數，忽略 Arc）。`Z Step` 是每份沿 Z 位移
+（`z_i = i × Z Step`，可負數）；Step 模式配 Z Step 就是螺旋。實例朝向仍沿 XY
+徑向，不會沿螺旋斜率傾斜。
 
 **Grid Type = Hex** 就是原本的 Hex Array：`Cell Size` 是六角外徑，
 `Flat Top` 切 pointy/flat，`Count X/Y` 是格數。Blender 的 6 邊柱體是 pointy-top，
@@ -619,9 +639,9 @@ bevel 半徑。`Rotation Range` 是**弧度**（跟 Stan Array 的 `Random Rotat
 ```bash
 python3 tools/gn/gn.py build                       # 重建兩個 asset 檔（各自一個：geometry_nodes.blend = Stan Array、box_nodes.blend = Stan Box）
 python3 tools/gn/gn.py build --group box           # 只重建 assets/box_nodes.blend
-blender -b --factory-startup --python tools/gn/test_stan_array.py   # 43 項檢查
+blender -b --factory-startup --python tools/gn/test_stan_array.py   # 46 項檢查
 blender -b --factory-startup --python tools/gn/test_box_generator.py # 27 項檢查
-python3 tools/gn/gn.py stan-demo                   # 十一個陣列示範場景 + contact sheet
+python3 tools/gn/gn.py stan-demo                   # 十二個陣列示範場景 + contact sheet
 python3 tools/gn/gn.py box-demo                    # 五個盒示範場景 + contact sheet
 python3 tools/gn/gn.py inputs --group box          # 列出 Stan Box 參數
 python3 tools/gn/gn.py apply --group box --object "Host" --set hollow=1 --set fill=plug

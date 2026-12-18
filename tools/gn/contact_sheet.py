@@ -9,7 +9,7 @@
 import argparse
 import os
 
-ORDER = ["fence", "tiles", "hex", "tri", "brick", "patterns", "chevron", "lamp", "bracelet", "scatter", "locators"]
+ORDER = ["fence", "tiles", "hex", "tri", "brick", "patterns", "chevron", "lamp", "helix", "bracelet", "scatter", "locators"]
 BOX_ORDER = ["solid", "hollow", "plug", "scatter", "corner"]
 
 

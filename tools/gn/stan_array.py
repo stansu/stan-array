@@ -52,6 +52,7 @@ SPACING_NAMES = ["Step", "Gap", "Fit"]
 ALIGN_NAMES = ["Natural", "Forward", "Up"]
 MESH_NAMES = ["Vertices", "Edges", "Faces", "Surface"]
 AXIS_NAMES = ["X", "Y", "Z"]
+ANGLE_NAMES = ["Arc", "Step"]
 
 
 def _enum(names):
@@ -338,10 +339,17 @@ def build(name=NAME):
          desc="Fit 模式：Grid 的 Y 總長；小於單元尺寸時間距為 0")
     sock("Radius", "NodeSocketFloat", 1.0, p_radial, minv=0.0, subtype="DISTANCE",
          desc="Radial 的半徑")
+    sock("Angle Mode", "NodeSocketInt", 0, p_radial, minv=0, maxv=len(ANGLE_NAMES) - 1,
+         desc=_enum(ANGLE_NAMES) +
+              "\nArc = 開始角度 + 總掃掠角度（Arc）；Step = 開始角度 + 每份疊加角度（Angle Step）")
     sock("Arc", "NodeSocketFloat", 360.0, p_radial, minv=0.1, maxv=360.0,
-         desc="Radial 的角度範圍（度）；360 = 整圈")
+         desc="Arc 模式的角度範圍（度）；360 = 整圈（Count 份均分）")
+    sock("Angle Step", "NodeSocketFloat", 30.0, p_radial,
+         desc="Step 模式每份增加的角度（度）；可為負數反轉方向")
     sock("Start Angle", "NodeSocketFloat", 0.0, p_radial,
          desc="Radial 的起始角度（度）")
+    sock("Z Step", "NodeSocketFloat", 0.0, p_radial, subtype="DISTANCE",
+         desc="每份沿 Z 軸位移（公尺）；配合 Angle Step 可做螺旋，可為負數")
     sock("Curve", "NodeSocketObject", None, p_src, desc="Curve 模式的曲線物件")
     sock("Surface", "NodeSocketObject", None, p_src,
          desc="Mesh 模式的表面物件；留空 = 使用主物件自己的幾何")
@@ -774,8 +782,14 @@ def build(name=NAME):
                     label="整圈？")
     denom = _switch(ng, (-2300, -1200), "FLOAT", full, count_m1, one, label="分母")
     ang_step = _math(ng, "DIVIDE", (-2100, -1100), arc_rad, denom, label="每份角度")
+    mode_step = _compare(ng, (-2500, -1950), "EQUAL", _out(gi, "Angle Mode"), 1,
+                         data_type="INT", label="Step 模式？")
+    step_rad = _math(ng, "MULTIPLY", (-2300, -1950), _out(gi, "Angle Step"),
+                     math.pi / 180.0, label="疊加角 → rad")
+    rad_step = _switch(ng, (-2050, -1800), "FLOAT", mode_step, ang_step, step_rad,
+                       label="每份角度")
     idx_r = _node(ng, "GeometryNodeInputIndex", (-2500, -1450), label="i", width=140)
-    angle = _math(ng, "MULTIPLY", (-1900, -1250), _out(idx_r, "Index"), ang_step,
+    angle = _math(ng, "MULTIPLY", (-1900, -1250), _out(idx_r, "Index"), rad_step,
                   label="i × 角度")
     angle = _math(ng, "ADD", (-1750, -1250), angle,
                   _math(ng, "MULTIPLY", (-2300, -1400), _out(gi, "Start Angle"),
@@ -784,9 +798,11 @@ def build(name=NAME):
     sin_a = _math(ng, "SINE", (-1550, -1350), angle, label="sin")
     r_cos = _math(ng, "MULTIPLY", (-1350, -1150), _out(gi, "Radius"), cos_a)
     r_sin = _math(ng, "MULTIPLY", (-1350, -1350), _out(gi, "Radius"), sin_a)
+    z_val = _math(ng, "MULTIPLY", (-1350, -1750), _out(idx_r, "Index"),
+                  _out(gi, "Z Step"), label="i × Z Step")
     rad_pts = _node(ng, "GeometryNodePoints", (-1150, -1200), label="Points", width=160)
     _link(ng, _out(gi, "Count"), _in(rad_pts, "Count"))
-    _link(ng, _xyz(ng, (-1350, -1550), x=r_cos, y=r_sin), _in(rad_pts, "Position"))
+    _link(ng, _xyz(ng, (-1350, -1550), x=r_cos, y=r_sin, z=z_val), _in(rad_pts, "Position"))
     rad_rot = _xyz(ng, (-950, -1050), z=angle)
     rad_fwd = _xyz(ng, (-950, -1250),
                    x=_math(ng, "MULTIPLY", (-1150, -1250), sin_a, -1.0), y=cos_a)

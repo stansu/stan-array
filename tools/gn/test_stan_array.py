@@ -93,7 +93,8 @@ DEFAULT = {
     "Collection Count": 1, "Direction": (1, 0, 0), "Count": 5, "Count X": 5,
     "Count Y": 5, "Grid Type": 0, "Cell Size": 0.25, "Flat Top": False,
     "Stagger": 0.5, "Stagger Repeat": 1, "Spacing Mode": 0, "Step": 1.0, "Gap": 0.1, "Length": 5.0,
-    "Length Y": 5.0, "Radius": 1.0, "Arc": 360.0, "Start Angle": 0.0,
+    "Length Y": 5.0, "Radius": 1.0, "Arc": 360.0, "Angle Mode": 0,
+    "Angle Step": 30.0, "Start Angle": 0.0, "Z Step": 0.0,
     "Curve": None, "Surface": None, "Mesh Mode": 0, "Density": 10.0,
     "Point Collection": None, "Align": 0, "Forward Axis": 1, "Up Axis": 2,
     "Random Offset": (0, 0, 0), "Random Rotate": (0, 0, 0), "Unit Scale": 1.0, "Random Scale": 0.0,
@@ -326,6 +327,24 @@ def main():
     check("radial rotations", [g["rot"][2] for g in got] == [0, 90, -180, -90],
           str([g["rot"][2] for g in got]))
 
+    # radial step mode + Z step (helix): Start Angle + i * Angle Step, z = i * Z Step
+    reset(mod)
+    setv(mod, "Mode", 2)
+    setv(mod, "Count", 3)
+    setv(mod, "Angle Mode", 1)
+    setv(mod, "Start Angle", 10.0)
+    setv(mod, "Angle Step", 30.0)
+    setv(mod, "Z Step", 0.2)
+    got = samples(host)
+    expected = [(math.cos(math.radians(a)), math.sin(math.radians(a)), 0.2 * i)
+                for i, a in enumerate((10, 40, 70))]
+    check("radial step + z positions",
+          len(got) == 3 and all(close(g["pos"], e) for g, e in zip(got, expected)),
+          str([g["pos"] for g in got]))
+    check("radial step rotations",
+          [g["rot"][2] for g in got] == [10, 40, 70],
+          str([g["rot"][2] for g in got]))
+
     # curve
     cu = bpy.data.curves.new("Path", "CURVE")
     cu.dimensions = "3D"
@@ -425,6 +444,7 @@ def main():
                              ("Spacing Mode", sa.SPACING_NAMES),
                              ("Align", sa.ALIGN_NAMES),
                              ("Mesh Mode", sa.MESH_NAMES),
+                             ("Angle Mode", sa.ANGLE_NAMES),
                              ("Mirror Axis", sa.AXIS_NAMES),
                              ("Forward Axis", sa.AXIS_NAMES),
                              ("Up Axis", sa.AXIS_NAMES)):

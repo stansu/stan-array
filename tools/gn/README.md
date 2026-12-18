@@ -16,10 +16,10 @@
 |---|---|
 | [`stan_array.py`](stan_array.py) | `Stan Array` node group 的產生器（純 bpy，可重跑、可版控）。 |
 | [`box_generator.py`](box_generator.py) | `Stan Box` node group 的產生器（純 bpy，4.5 目标；66 nodes / 108 links）。 |
-| [`stan_array_demo.py`](stan_array_demo.py) | 十一個陣列示範場景與 Cycles 算圖（headless）。 |
+| [`stan_array_demo.py`](stan_array_demo.py) | 十二個陣列示範場景與 Cycles 算圖（headless）。 |
 | [`box_demo.py`](box_demo.py) | 五個盒示範場景與 Cycles 算圖（headless）；存 `demo/box_demo.blend`。 |
 | [`contact_sheet.py`](contact_sheet.py) | 拼 contact sheet；`--prefix stan_` → `stan_contact.png`、`--prefix box_` → `box_contact.png`（需要 Pillow）。 |
-| [`test_stan_array.py`](test_stan_array.py) | 無頭煙霧測試（43 項：每個模式、七種晶格／排法、brick 錯位、chevron 斜切與貼合、間距、方向、鏡像、漸變、Realize、Fit 退化守衛、enum 表一致性）。 |
+| [`test_stan_array.py`](test_stan_array.py) | 無頭煙霧測試（46 項：每個模式、七種晶格／排法、brick 錯位、chevron 斜切與貼合、radial Step／Z、間距、方向、鏡像、漸變、Realize、Fit 退化守衛、enum 表一致性）。 |
 | [`test_box_generator.py`](test_box_generator.py) | 無頭煙霧測試（27 項：尺寸×倍率、每邊 ≥2、开口方向、整數不開口、Plug/Cube、壁厚、收口、圓角、實例化與隨機、屬性、材質、enum 表一致性）。 |
 | [`build_asset.py`](build_asset.py) | 無頭 Blender 入口：每個 group 建自己的 asset 檔並標記 Asset（`--group`／`--asset` 可只建一個）。 |
 | [`gn.py`](gn.py) | CLI：`build` / `inputs` / `list` / `apply` / `reload` / `stan-demo` / `box-demo`，透過 Blender Bridge 操作開著的 Blender（`--group stan | box`）。 |
@@ -131,7 +131,7 @@ python3 tools/gn/gn.py apply --group box --object "Host" \
     --set hollow=1 --set wall=0.08 --set fill=plug --set vertices=3 \
     --set use_instances=1 --set jitter=0.45 --set seed=7
 
-# 示範場景（十一個）+ contact sheet
+# 示範場景（十二個）+ contact sheet
 python3 tools/gn/gn.py stan-demo
 
 # 盒示範場景（五個）+ contact sheet
@@ -147,7 +147,7 @@ python3 tools/gn/gn.py box-demo --samples 24 --res 640
 ### 3. 測試
 
 ```bash
-blender -b --factory-startup --python tools/gn/test_stan_array.py    # 43 項
+blender -b --factory-startup --python tools/gn/test_stan_array.py    # 46 項
 blender -b --factory-startup --python tools/gn/test_box_generator.py # 27 項
 ```
 

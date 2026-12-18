@@ -287,6 +287,38 @@ def scene_lamp(ng):
     area_light((1.7, -2.0, 2.5), (0, 0, 0.9), 3.0, 150)
 
 
+
+def scene_helix(ng):
+    """Radial Step 模式 + Z Step：每份轉 9°、上升 0.08，形成螺旋。"""
+    setup_world(strength=0.5, color=(0.04, 0.045, 0.055))
+    setup_light(angle=0.3, energy=3.0, rot=(0.6, 0.15, 0.7))
+    floor(size=12, color=(0.13, 0.13, 0.14), rough=0.9)
+
+    gold = material("Helix Gold", (0.72, 0.54, 0.26), 0.28, 0.85)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.065,
+                                        location=(0, 0, 0.06))
+    host = bpy.context.object
+    host.name = "Helix Beads"
+    host.data.materials.append(gold)
+    apply_array(host, ng, {
+        "Mode": 2, "Count": 40, "Radius": 1.0,
+        "Angle Mode": 1, "Angle Step": 9.0, "Z Step": 0.08,
+    })
+    bpy.context.view_layer.update()
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.035, depth=3.5,
+                                        location=(0, 0, 1.75))
+    pole = bpy.context.object
+    pole.data.materials.append(material("Helix Pole", (0.35, 0.35, 0.37), 0.4, 0.6))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.15, depth=0.04,
+                                        location=(0, 0, -0.02))
+    base = bpy.context.object
+    base.data.materials.append(material("Helix Base", (0.18, 0.18, 0.19), 0.6))
+
+    camera((4.4, -5.2, 3.3), (0, 0, 1.55), 45)
+    area_light((2.6, -2.2, 3.2), (0, 0, 1.5), 4.0, 240)
+
+
 def scene_bracelet(ng):
     setup_world(strength=0.7, color=(0.05, 0.05, 0.06))
     setup_light(angle=0.3, energy=3.0)
@@ -628,6 +660,7 @@ SCENES = {
     "patterns": scene_patterns,
     "chevron": scene_chevron,
     "lamp": scene_lamp,
+    "helix": scene_helix,
     "bracelet": scene_bracelet,
     "scatter": scene_scatter,
     "locators": scene_locators,
