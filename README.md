@@ -1,5 +1,9 @@
 # Stan Geometry Nodes
 
+[![smoke tests](https://github.com/stansu/stan-array/actions/workflows/ci.yml/badge.svg)](https://github.com/stansu/stan-array/actions/workflows/ci.yml)
+
+> 🌐 English | [繁體中文](#中文說明)
+
 Two scriptable **Geometry Nodes** groups for Blender, built from pure `bpy`
 generators. Each group ships as **its own asset file** (Stan Box is not bundled
 with Stan Array):
